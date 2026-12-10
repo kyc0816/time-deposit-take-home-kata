@@ -1,6 +1,9 @@
 spring:
   application:
     name: time-deposit
+  flyway:
+    # db/seed only holds sample data for running the app locally
+    locations: classpath:db/migration,classpath:db/seed
 
 springdoc:
   swagger-ui:
