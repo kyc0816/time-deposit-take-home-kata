@@ -1,5 +1,69 @@
 # Time Deposit Refactoring Kata - Take-Home Assignment
 
+## Running the solution (Kotlin)
+
+My solution is in [`kotlin/`](kotlin). Assumptions are listed in [ASSUMPTIONS.md](ASSUMPTIONS.md).
+
+### Prerequisites
+
+- JDK 17
+- Docker (running). The app starts PostgreSQL from `kotlin/compose.yaml` and the tests use Testcontainers.
+
+No local Maven needed, the Maven Wrapper is included.
+
+### Run the app
+
+```bash
+cd kotlin
+./mvnw spring-boot:run
+```
+
+On startup Spring Boot starts the PostgreSQL container, Flyway creates the tables and loads some
+sample deposits. The API runs on http://localhost:8080.
+
+The database container is stopped (not removed) when the app stops, so updated balances survive a
+restart. To start again from the sample data run `docker compose down` in `kotlin/`.
+
+### Run the tests
+
+```bash
+cd kotlin
+./mvnw verify
+```
+
+### Calling the endpoints from Swagger UI
+
+Open http://localhost:8080/swagger-ui.html (the raw contract is at http://localhost:8080/v3/api-docs).
+
+1. **Get all time deposits** - `GET /time-deposits`
+   - Open the endpoint, click **Try it out**, then **Execute**.
+   - Returns every deposit with `id`, `planType`, `balance`, `openedDate`, `lastInterestAppliedDate`
+     and `withdrawals`.
+2. **Update all balances** - `POST /time-deposits/balance-updates`
+   - Click **Try it out**. The `date` parameter (`yyyy-MM-dd`) is optional; leave it empty to use today.
+   - Click **Execute**. The response contains the updated deposits.
+   - Every call adds one month of interest, so calling it twice adds interest twice.
+
+Example with the sample data: `date = 2025-01-31` changes these balances (the others don't earn
+interest on that date):
+
+| id | planType | before | after |
+|----|----------|--------|-------|
+| 1 | basic | 10000.00 | 10008.33 |
+| 3 | student | 5000.00 | 5012.50 |
+| 5 | premium | 20000.00 | 20083.33 |
+
+Same calls with curl:
+
+```bash
+curl http://localhost:8080/time-deposits
+curl -X POST "http://localhost:8080/time-deposits/balance-updates?date=2025-01-31"
+```
+
+---
+
+# Assignment
+
 ## Background
 
 At XA Bank, a junior developer implemented the domain logic for a time deposit (savings)
