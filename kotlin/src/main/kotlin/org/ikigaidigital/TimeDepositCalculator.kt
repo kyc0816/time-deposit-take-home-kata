@@ -5,27 +5,25 @@ import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-class TimeDepositCalculator {
+class TimeDepositCalculator(
+    private val interestRules: Map<String, InterestRule> = InterestRules.DEFAULT,
+) {
     fun updateBalance(xs: List<TimeDeposit>, asOfDate: LocalDate) {
-        for (i in xs.indices) {
-            var interest = 0.0
-            val age = ChronoUnit.DAYS.between(xs[i].openedDate, asOfDate)
-            if (age > 30) {
-                if (xs[i].planType == "student") {
-                    if (age < 366) {
-                        interest += xs[i].balance * 0.03 / 12
-                    }
-                } else if (xs[i].planType == "premium") {
-                    if (age > 45) {
-                        interest += xs[i].balance * 0.05 / 12
-                    }
-                } else if (xs[i].planType == "basic") {
-                    interest += xs[i].balance * 0.01 / 12
-                }
-            }
-            val a2d = BigDecimal(interest).setScale(2, RoundingMode.HALF_UP)
-            xs[i].balance += a2d.toDouble()
-            if (interest > 0) xs[i].lastInterestAppliedDate = asOfDate
+        for (deposit in xs) {
+            val interest = monthlyInterest(deposit, asOfDate)
+            deposit.balance += BigDecimal(interest).setScale(2, RoundingMode.HALF_UP).toDouble()
+            if (interest > 0) deposit.lastInterestAppliedDate = asOfDate
         }
+    }
+
+    private fun monthlyInterest(deposit: TimeDeposit, asOfDate: LocalDate): Double {
+        val ageInDays = ChronoUnit.DAYS.between(deposit.openedDate, asOfDate)
+        if (ageInDays <= MIN_AGE_IN_DAYS) return 0.0
+        val rule = interestRules[deposit.planType] ?: return 0.0
+        return rule.monthlyInterest(deposit, ageInDays)
+    }
+
+    private companion object {
+        const val MIN_AGE_IN_DAYS = 30L
     }
 }

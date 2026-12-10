@@ -239,4 +239,32 @@ class TimeDepositCalculatorTest {
             calculator.updateBalance(emptyList(), LocalDate.of(2024, 2, 16))
         }
     }
+
+    @Nested
+    inner class CustomRules {
+
+        @Test
+        fun `a new plan can be added without changing the calculator`() {
+            val rules = InterestRules.DEFAULT + ("gold" to InterestRule { deposit, _ -> deposit.balance * 0.12 / 12 })
+            val gold = TimeDeposit(1, "gold", 1000.00, opened)
+            val basic = TimeDeposit(2, "basic", 1000.00, opened)
+
+            TimeDepositCalculator(rules).updateBalance(listOf(gold, basic), LocalDate.of(2024, 2, 1))
+
+            assertThat(gold.balance).isEqualTo(1010.0)
+            assertThat(gold.lastInterestAppliedDate).isEqualTo(LocalDate.of(2024, 2, 1))
+            assertThat(basic.balance).isEqualTo(1000.83)
+        }
+
+        @Test
+        fun `the 30 day minimum age also applies to custom plans`() {
+            val rules = mapOf("gold" to InterestRule { deposit, _ -> deposit.balance * 0.12 / 12 })
+            val gold = TimeDeposit(1, "gold", 1000.00, opened)
+
+            TimeDepositCalculator(rules).updateBalance(listOf(gold), LocalDate.of(2024, 1, 31))
+
+            assertThat(gold.balance).isEqualTo(1000.0)
+            assertThat(gold.lastInterestAppliedDate).isNull()
+        }
+    }
 }
