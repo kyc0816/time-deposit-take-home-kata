@@ -1,5 +1,6 @@
 package org.ikigaidigital.adapter.web
 
+import org.hamcrest.Matchers.aMapWithSize
 import org.ikigaidigital.DatabaseFixture
 import org.ikigaidigital.TestcontainersConfiguration
 import org.junit.jupiter.api.BeforeEach
@@ -108,6 +109,18 @@ class TimeDepositApiTest {
         mockMvc.post("/time-deposits/balance-updates?date=2024-02-16")
         mockMvc.post("/time-deposits/balance-updates?date=2024-02-16").andExpect {
             content { json("""[{"id": 1, "balance": 10083.51}]""") }
+        }
+    }
+
+    @Test
+    fun `exactly two endpoints are exposed`() {
+        mockMvc.get("/v3/api-docs").andExpect {
+            status { isOk() }
+            jsonPath("$.paths", aMapWithSize<String, Any>(2))
+            jsonPath("$.paths['/time-deposits']", aMapWithSize<String, Any>(1))
+            jsonPath("$.paths['/time-deposits'].get") { exists() }
+            jsonPath("$.paths['/time-deposits/balance-updates']", aMapWithSize<String, Any>(1))
+            jsonPath("$.paths['/time-deposits/balance-updates'].post") { exists() }
         }
     }
 
